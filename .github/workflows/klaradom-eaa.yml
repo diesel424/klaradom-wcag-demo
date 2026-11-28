@@ -1,0 +1,21 @@
+name: KlaraDOM WCAG 2.1 AA Gate
+on: [pull_request]
+
+jobs:
+  accessibility-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Live KlaraDOM CI Gate
+        env:
+          KLARADOM_API_KEY: ${{ secrets.KLARADOM_API_KEY }}
+          PREVIEW_URL: https://klaradom.com
+        run: |
+          if [ -z "$KLARADOM_API_KEY" ]; then
+            echo "Set KLARADOM_API_KEY secret to run live CI checks."
+            exit 0
+          fi
+          curl -fsS -X POST https://klaradom.com/api/ci/audit \
+            -H "Authorization: Bearer $KLARADOM_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"url":"'"$PREVIEW_URL"'","mode":"single","failOn":["critical","serious"],"minScore":85}' \
+            | node -e "const r=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(r.prCommentMarkdown); process.exit(r.exitCode)"
